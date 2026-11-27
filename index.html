@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Cuánto debo tener en Nu para pagar Meta</title>
+<style>
+  :root{--bg:#0d0e13;--card:#171922;--line:#2a2d3d;--ink:#eceef6;--muted:#9aa0b8;--brand:#b975ff;--ok:#5fd68f;--bad:#ff7b72;--warn:#ffb454;
+    box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html{color-scheme:dark;scroll-padding-top:env(safe-area-inset-top,0px)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+  main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:1.45rem;line-height:1.2;margin:6px 0 16px}
+  h2{font-size:1rem;margin:22px 0 4px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+  label{display:block;font-weight:600;font-size:.95rem;margin-bottom:6px}
+  input,select{width:100%;font-size:1.3rem;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#0f1118;color:var(--ink);font-family:inherit}
+  select{font-size:1.05rem}
+  input:focus,select:focus{outline:3px solid #5b3a85;border-color:var(--brand)}
+  .hint,.small{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+  .legend{color:var(--muted);font-size:.85rem;margin:0 0 10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:flex;flex-direction:column;align-items:flex-start;padding:8px 12px;border-radius:14px;border:1.5px solid #3a3d52;background:#1b1d2a;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+  .chip .n{font-size:.74rem;color:var(--muted)}
+  .chip .v{font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
+  .chip.ed{border-style:dashed}
+  .chip.on{border-color:var(--brand);background:#2a1d3d}
+  .chip:focus-visible{outline:3px solid #5b3a85}
+  .panel{margin-top:10px;background:#1f2030;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .panel h3{margin:0 0 6px;font-size:1rem}
+  .panel p{margin:0 0 10px;font-size:.92rem}
+  .hero{text-align:center;border:2px solid var(--brand)}
+  .hero .big{font-size:2.5rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--brand)}
+  .hero .min{font-size:1rem;font-weight:700;margin-top:6px}
+  .ok{color:var(--ok)}.bad{color:var(--bad)}
+  .card h3.t{font-size:1rem;margin:0 0 4px}
+  .warn{background:#2a2012;border-color:#5a4119}
+  .warn .total b{color:var(--warn)}
+  .line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:.92rem;font-variant-numeric:tabular-nums}
+  .line b{font-weight:600;text-align:right}
+  .line.total{border-bottom:0;font-weight:800;font-size:1.05rem}
+  .line.total b{font-size:1.4rem;font-weight:800}
+  .alert{background:#33191a;color:#ffb3ad;border-radius:12px;padding:12px 14px;font-size:.9rem;font-weight:600;margin-bottom:12px}
+  .error{background:#33191a;color:#ffb3ad;border-radius:12px;padding:12px 14px;font-weight:600;margin-bottom:12px}
+  details summary{cursor:pointer;font-weight:600}
+  details .body{margin-top:12px}
+  .btn{margin-top:10px;width:100%;padding:12px;border:0;border-radius:12px;background:var(--brand);color:#1a0b2b;font:inherit;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--muted)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Cuánto debo tener en Nu para pagar Meta</h1>
+
+  <div class="card">
+    <label for="deuda">Deuda actual en COP</label>
+    <input id="deuda" type="number" inputmode="decimal" step="any" value="3541">
+    <p class="hint">Lo que te muestra Meta, sin impuesto. Lo demás se calcula solo. La deuda ya está dentro del umbral.</p>
+  </div>
+
+  <h2>Valores automáticos</h2>
+  <p class="legend">Toca un chip para ver qué hace. Borde punteado: lo puedes ajustar.</p>
+  <div class="chips" id="chips"></div>
+  <div class="panel" id="panel" hidden></div>
+
+  <div id="err" class="error" role="alert" hidden>Digita una deuda mayor a 0.</div>
+
+  <div id="res" hidden>
+    <div class="card hero" style="margin-top:18px">
+      <div class="small" style="margin:0 0 4px">Saldo recomendado en Nu</div>
+      <div class="big" id="rec">–</div>
+      <div class="min" id="min">–</div>
+    </div>
+
+    <div class="card warn">
+      <h3 class="t">Retención que te va a pedir Nu</h3>
+      <div id="l-ret"></div>
+      <p class="small">Esto es lo que Nu te muestra como intento. No es lo que te van a cobrar.</p>
+      <p class="small">La diferencia TRM no es una tarifa de Meta ni de Nu. Es la variación por el cambio del dólar el día del cobro. Por eso es estimada y cambia cada día.</p>
+    </div>
+
+    <div class="card">
+      <h3 class="t">Cobro real que te van a debitar</h3>
+      <div id="l-cob"></div>
+      <p class="small">Esto es lo que sí te van a quitar.</p>
+    </div>
+
+    <div class="alert">Si tu saldo en Nu es menor que el saldo mínimo, el cobro va a fallar y no se crea retención, solo queda intento fallido.</div>
+
+    <details class="card">
+      <summary>¿Ya pagaste? Calcula la diferencia TRM real</summary>
+      <div class="body">
+        <label for="totalnu">Total real que te mostró Nu en COP</label>
+        <input id="totalnu" type="number" inputmode="decimal" step="any" placeholder="Ej: 36270">
+        <label for="totalde" style="margin-top:12px">Ese total corresponde a</label>
+        <select id="totalde">
+          <option value="ret">La retención (umbral)</option>
+          <option value="cob">El cobro real (deuda)</option>
+        </select>
+        <div id="real" style="margin-top:10px"></div>
+        <div id="hist" style="margin-top:12px"></div>
+      </div>
+    </details>
+  </div>
+</main>
+
+<script>
+(function(){
+  var $ = function(i){ return document.getElementById(i); };
+  function cop(n){
+    var r = Math.round(n);
+    var s = String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return (r < 0 ? "-" : "") + "COP$ " + s;
+  }
+  function est(n){ return "~ " + cop(n); }
+  function num(id){ var v = parseFloat($(id).value); return isNaN(v) ? 0 : v; }
+
+  // Automáticos (no se digitan)
+  var IVA = 19, COM = 0.45, comTxt = String(COM).replace(".", ",");
+  // Ajustables (se guardan en el celular)
+  var cfg = { umb: 30000, mp: 1.1, extra: 5000 };
+  Object.keys(cfg).forEach(function(k){
+    try{ var g = parseFloat(localStorage.getItem("nu2_" + k)); if (!isNaN(g)) cfg[k] = g; }catch(e){}
+  });
+  var trmHoy = 0, trmInfo = "", abierto = null;
+  var hist = [];
+  try{
+    hist = (JSON.parse(localStorage.getItem("nu2_hist")) || []).filter(function(x){ return typeof x === "number" && !isNaN(x); }).slice(-5);
+  }catch(e){}
+
+  var CH = [
+    {k:"iva", n:"IVA", v:function(){ return IVA + "%"; }, t:"IVA de Colombia",
+     d:function(){ return "Es el impuesto del " + IVA + "% que Colombia cobra por servicios digitales como Meta. Se suma solo a la deuda y al umbral: tú no tienes que digitarlo."; }},
+    {k:"com", n:"Comisión Mastercard", v:function(){ return comTxt + "%"; }, t:"Comisión Mastercard",
+     d:function(){ return "Mastercard cobra " + comTxt + "% por cada compra internacional. Se aplica sola sobre el valor que ya incluye el IVA."; }},
+    {k:"umb", n:"Umbral Meta", v:function(){ return cop(cfg.umb); }, edit:1, t:"Umbral de Meta",
+     d:function(){ return "Meta no cobra cada compra: cobra cuando tu deuda llega a este monto. Antes de cobrar, Nu retiene el umbral más IVA como validación, por eso necesitas al menos esa plata aunque debas menos. Cámbialo si Meta lo sube."; }},
+    {k:"trm", n:"TRM de hoy", v:function(){ return trmHoy ? cop(trmHoy) : "…"; }, t:"TRM oficial de hoy",
+     d:function(){
+       if (!trmHoy) return "Consultando la TRM oficial…";
+       var usd = cfg.umb * (1 + IVA / 100) / trmHoy;
+       return "Meta cobra en dólares y Mastercard los convierte a pesos con la TRM del día, que cambia todos los días. Esta es la TRM oficial y se consulta sola al abrir la página. Es solo referencia y no cambia el cálculo. Tu umbral con IVA son aprox US$ " +
+         usd.toFixed(2).replace(".", ",") + "; si la TRM sube COP$ 10, el total sube aprox " + cop(usd * 10) + ". " + trmInfo;
+     }},
+    {k:"mp", n:"Diferencia TRM estimada", v:function(){ return pct(cfg.mp); }, edit:1, t:"Diferencia TRM estimada",
+     d:function(){ return "No es una tarifa de Meta ni de Nu. Es la diferencia por el cambio del dólar el día del cobro, como porcentaje de la base con IVA. Arranca en 1,1% y, cada vez que guardas un pago en “¿Ya pagaste?”, pasa a ser el promedio de tus últimos 5 pagos. Pagos guardados: " + hist.length + ". También puedes escribir un porcentaje a mano."; }},
+    {k:"extra", n:"Margen extra", v:function(){ return cop(cfg.extra); }, edit:1, t:"Margen de seguridad extra",
+     d:function(){ return "Plata de más sobre el saldo mínimo para no fallar si algo se mueve. Se suma al mínimo y da el saldo recomendado."; }}
+  ];
+
+  function pintarChips(){
+    $("chips").innerHTML = CH.map(function(c){
+      return '<button type="button" class="chip' + (c.edit ? " ed" : "") + (abierto === c.k ? " on" : "") +
+        '" data-k="' + c.k + '"><span class="n">' + c.n + '</span><span class="v">' + c.v() + '</span></button>';
+    }).join("");
+  }
+  function pintarPanel(){
+    var p = $("panel");
+    var c = CH.filter(function(x){ return x.k === abierto; })[0];
+    if (!c){ p.hidden = true; return; }
+    var h = "<h3>" + c.t + "</h3><p>" + c.d() + "</p>";
+    if (c.edit) h += '<label for="ed">' + (c.k === "mp" ? "Porcentaje sobre la base con IVA (%)" : "Valor en COP") + '</label><input id="ed" type="number" inputmode="decimal" step="any" value="' + cfg[c.k] + '">';
+    p.innerHTML = h; p.hidden = false;
+    if (c.edit){
+      $("ed").addEventListener("input", function(){
+        var v = parseFloat(this.value);
+        cfg[c.k] = isNaN(v) ? 0 : v;
+        try{ localStorage.setItem("nu2_" + c.k, this.value); }catch(e){}
+        pintarChips(); calcular();
+      });
+    }
+  }
+  $("chips").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    abierto = (abierto === b.getAttribute("data-k")) ? null : b.getAttribute("data-k");
+    pintarChips(); pintarPanel();
+  });
+
+  function lineas(rows){
+    return rows.map(function(r){
+      return '<div class="line' + (r[2] ? " total" : "") + '"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>';
+    }).join("");
+  }
+
+  function calcular(){
+    var deuda = num("deuda"), umbral = cfg.umb, mp = cfg.mp, extra = cfg.extra;
+    if (deuda <= 0){ $("err").hidden = false; $("res").hidden = true; return; }
+    $("err").hidden = true;
+
+    var imp_r = umbral * (IVA / 100), sub_r = umbral + imp_r, com_r = sub_r * (COM / 100), marg_r = sub_r * (mp / 100), ret = sub_r + com_r + marg_r;
+    var imp_c = deuda * (IVA / 100), sub_c = deuda + imp_c, com_c = sub_c * (COM / 100), marg_c = sub_c * (mp / 100), cob = sub_c + com_c + marg_c;
+    var min = Math.max(ret, cob), rec = min + extra;
+
+    $("rec").textContent = est(rec);
+    var m = $("min");
+    m.textContent = "Mínimo para que no falle: " + est(min);
+    m.className = "min " + (min < rec ? "ok" : "bad");
+
+    $("l-ret").innerHTML = lineas([
+      ["Base umbral", cop(umbral)],
+      ["IVA " + IVA + " por ciento sobre umbral", cop(imp_r)],
+      ["Comisión Mastercard " + comTxt + " por ciento", cop(com_r)],
+      ["Diferencia TRM estimada " + pct(mp), cop(marg_r)],
+      ["Total retención estimada", est(ret), 1]
+    ]);
+    $("l-cob").innerHTML = lineas([
+      ["Base deuda", cop(deuda)],
+      ["IVA " + IVA + " por ciento sobre deuda", cop(imp_c)],
+      ["Comisión Mastercard " + comTxt + " por ciento", cop(com_c)],
+      ["Diferencia TRM estimada " + pct(mp), cop(marg_c)],
+      ["Total cobro real estimado", est(cob), 1]
+    ]);
+
+    var tn = num("totalnu"), de = $("totalde").value, out = $("real");
+    if (tn > 0){
+      var sub = de === "ret" ? sub_r : sub_c, cm = de === "ret" ? com_r : com_c;
+      var dif = tn - sub - cm, p = dif / sub * 100;
+      out.innerHTML = lineas([["Diferencia TRM real", cop(dif)], ["Como porcentaje de la base con IVA", pct(p)], ["Total real", cop(tn), 1]]) +
+        '<p class="small">Esta es la diferencia exacta de ese día, calculada como Total Nu menos Base menos IVA menos Comisión.</p>' +
+        '<button type="button" class="btn" id="guardar" data-p="' + p + '">Guardar este pago</button>';
+    } else { out.innerHTML = ""; }
+    $("hist").innerHTML = histHtml();
+
+    $("res").hidden = false;
+  }
+
+  $("deuda").addEventListener("input", calcular);
+  $("totalnu").addEventListener("input", calcular);
+  $("totalde").addEventListener("change", calcular);
+
+  function pct(n){ return String(Math.round(n * 100) / 100).replace(".", ",") + "%"; }
+  function histHtml(){
+    if (!hist.length) return '<p class="small">Aún no hay pagos guardados. Mientras tanto se usa 1,1%, tomado de tus ejemplos.</p>';
+    return '<p class="small">Pagos guardados (' + hist.length + ' de 5). Toca uno para quitarlo:</p>' +
+      '<div class="chips" style="margin-top:8px">' + hist.map(function(h, i){
+        return '<button type="button" class="chip" data-i="' + i + '" aria-label="Quitar pago de ' + pct(h) + '"><span class="v">' + pct(h) + ' ✕</span></button>';
+      }).join("") + '</div>' +
+      '<p class="small">Promedio: ' + pct(cfg.mp) + '. Es el valor que usa el cálculo.</p>' +
+      '<button type="button" class="btn ghost" id="borrar">Borrar todo el historial</button>';
+  }
+  function aplicarHist(){
+    try{ localStorage.setItem("nu2_hist", JSON.stringify(hist)); }catch(e){}
+    cfg.mp = hist.length ? Math.round(hist.reduce(function(a, b){ return a + b; }, 0) / hist.length * 100) / 100 : 1.1;
+    try{ localStorage.setItem("nu2_mp", String(cfg.mp)); }catch(e){}
+    pintarChips(); if (abierto === "mp") pintarPanel();
+    calcular();
+  }
+  $("real").addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if (!b || b.id !== "guardar") return;
+    var p = parseFloat(b.getAttribute("data-p"));
+    if (isNaN(p)) return;
+    hist.push(Math.max(0, Math.round(p * 100) / 100));
+    hist = hist.slice(-5);
+    $("totalnu").value = "";
+    aplicarHist();
+  });
+  $("hist").addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.id === "borrar") hist = [];
+    else if (b.hasAttribute("data-i")) hist.splice(parseInt(b.getAttribute("data-i"), 10), 1);
+    else return;
+    aplicarHist();
+  });
+
+  // TRM oficial (Superfinanciera, datos.gov.co)
+  function aplicarTRM(t, cache){
+    trmHoy = t.valor;
+    trmInfo = "Vigente " + t.desde + (t.hasta !== t.desde ? " al " + t.hasta : "") + "." + (cache ? " Sin conexión: último valor guardado." : "");
+    pintarChips(); if (abierto === "trm") pintarPanel();
+  }
+  function cargarTRM(){
+    fetch("https://www.datos.gov.co/resource/32sa-8pi3.json?%24limit=1&%24order=vigenciahasta%20DESC", {cache:"no-store"})
+      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(d){
+        var t = { valor: parseFloat(d[0].valor), desde: String(d[0].vigenciadesde).slice(0,10), hasta: String(d[0].vigenciahasta).slice(0,10) };
+        if (isNaN(t.valor)) throw new Error("valor");
+        try{ localStorage.setItem("nu2_trm_cache", JSON.stringify(t)); }catch(e){}
+        aplicarTRM(t, false);
+      })
+      .catch(function(){
+        var c = null; try{ c = JSON.parse(localStorage.getItem("nu2_trm_cache")); }catch(e){}
+        if (c && c.valor) aplicarTRM(c, true);
+        else { trmInfo = "No se pudo consultar la TRM ahora."; if (abierto === "trm") pintarPanel(); }
+      });
+  }
+
+  pintarChips();
+  calcular();
+  cargarTRM();
+})();
+</script>
+</body>
+</html>
